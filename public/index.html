@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChromaSafe Server</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #4285f4;
+            margin-bottom: 20px;
+        }
+        .status {
+            background-color: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .status-item {
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+        .status-label {
+            font-weight: 600;
+            color: #5f6368;
+        }
+        .status-value {
+            font-family: monospace;
+        }
+        .connected {
+            color: #188038;
+            font-weight: 600;
+        }
+        .disconnected {
+            color: #d93025;
+            font-weight: 600;
+        }
+        .actions {
+            margin-top: 30px;
+        }
+        .btn {
+            background-color: #4285f4;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        .btn:hover {
+            background-color: #3367d6;
+        }
+        .btn:disabled {
+            background-color: #dadce0;
+            cursor: not-allowed;
+        }
+        .connections {
+            margin-top: 30px;
+        }
+        .connection {
+            background-color: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        .connection-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        .connection-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 14px;
+        }
+        .detail-label {
+            color: #5f6368;
+        }
+        .detail-value {
+            font-family: monospace;
+        }
+        .log {
+            margin-top: 30px;
+            background-color: #1e1e1e;
+            color: #e0e0e0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+        .log-timestamp {
+            color: #9e9e9e;
+            margin-right: 10px;
+        }
+        .log-message {
+            color: #e0e0e0;
+        }
+        .log-error {
+            color: #f44336;
+        }
+        .log-warn {
+            color: #ff9800;
+        }
+        .log-info {
+            color: #4caf50;
+        }
+        .log-debug {
+            color: #2196f3;
+        }
+        .pairing-code {
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-align: center;
+            padding: 20px;
+            background-color: #e8f0fe;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-family: monospace;
+        }
+        .refresh-btn {
+            background: none;
+            border: none;
+            color: #4285f4;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: underline;
+            padding: 0;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>ChromaSafe Server</h1>
+    
+    <div class="status">
+        <h2>Server Status</h2>
+        <div class="status-item">
+            <span class="status-label">Status:</span>
+            <span id="server-status" class="status-value">Connecting...</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Uptime:</span>
+            <span id="uptime" class="status-value">-</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Active Connections:</span>
+            <span id="connection-count" class="status-value">0</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Active Pairing Codes:</span>
+            <span id="pairing-code-count" class="status-value">0</span>
+        </div>
+    </div>
+    
+    <div class="actions">
+        <h2>Actions</h2>
+        <button id="generate-pairing-code" class="btn">Generate Pairing Code</button>
+        <button id="refresh-stats" class="btn">Refresh Stats</button>
+    </div>
+    
+    <div id="pairing-code-container" style="display: none;">
+        <h2>Generated Pairing Code</h2>
+        <div class="pairing-code" id="pairing-code-display">ABCD-EFGH</div>
+        <p>This code will expire in 10 minutes.</p>
+    </div>
+    
+    <div class="connections">
+        <h2>Active Connections <span id="connections-count">(0)</span></h2>
+        <div id="connections-list">
+            <!-- Connection items will be added here -->
+            <p>No active connections</p>
+        </div>
+    </div>
+    
+    <div class="log">
+        <h3>Server Log</h3>
+        <div id="log-entries">
+            <!-- Log entries will be added here -->
+            <div class="log-entry">
+                <span class="log-timestamp">[12:00:00]</span>
+                <span class="log-info">Server started</span>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // WebSocket connection
+        const socket = new WebSocket(`ws://${window.location.host}`);
+        let serverStartTime = null;
+        
+        // DOM Elements
+        const serverStatus = document.getElementById('server-status');
+        const uptimeElement = document.getElementById('uptime');
+        const connectionCount = document.getElementById('connection-count');
+        const pairingCodeCount = document.getElementById('pairing-code-count');
+        const generatePairingCodeBtn = document.getElementById('generate-pairing-code');
+        const refreshStatsBtn = document.getElementById('refresh-stats');
+        const pairingCodeContainer = document.getElementById('pairing-code-container');
+        const pairingCodeDisplay = document.getElementById('pairing-code-display');
+        const connectionsList = document.getElementById('connections-list');
+        const connectionsCount = document.getElementById('connections-count');
+        const logEntries = document.getElementById('log-entries');
+        
+        // Format time
+        function formatTime(seconds) {
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            
+            let result = [];
+            if (days > 0) result.push(`${days}d`);
+            if (hours > 0) result.push(`${hours}h`);
+            if (minutes > 0) result.push(`${minutes}m`);
+            result.push(`${Math.floor(secs)}s`);
+            
+            return result.join(' ');
+        }
+        
+        // Add log entry
+        function addLogEntry(message, type = 'info') {
+            const now = new Date();
+            const timestamp = `[${now.getHours().toString().padStart(2, '0')}:` +
+                            `${now.getMinutes().toString().padStart(2, '0')}:` +
+                            `${now.getSeconds().toString().padStart(2, '0')}]`;
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry`;
+            logEntry.innerHTML = `
+                <span class="log-timestamp">${timestamp}</span>
+                <span class="log-${type}">${message}</span>
+            `;
+            
+            logEntries.prepend(logEntry);
+            
+            // Keep only the last 100 log entries
+            if (logEntries.children.length > 100) {
+                logEntries.removeChild(logEntries.lastChild);
+            }
+        }
+        
+        // Update connections list
+        function updateConnectionsList(connections) {
+            connectionsList.innerHTML = '';
+            
+            if (Object.keys(connections).length === 0) {
+                connectionsList.innerHTML = '<p>No active connections</p>';
+                connectionsCount.textContent = '(0)';
+                return;
+            }
+            
+            connectionsCount.textContent = `(${Object.keys(connections).length})`;
+            
+            Object.entries(connections).forEach(([id, conn]) => {
+                const connectionElement = document.createElement('div');
+                connectionElement.className = 'connection';
+                
+                const pairedWith = conn.pairedWith ? 
+                    `Paired with: ${connections[conn.pairedWith]?.deviceInfo?.deviceName || conn.pairedWith}` : 
+                    'Not paired';
+                
+                connectionElement.innerHTML = `
+                    <div class="connection-header">
+                        <span>${conn.deviceInfo?.deviceName || 'Unknown Device'}</span>
+                        <span class="connected">Connected</span>
+                    </div>
+                    <div class="connection-details">
+                        <div>
+                            <div class="detail-label">Device ID:</div>
+                            <div class="detail-value">${conn.deviceInfo?.deviceId || 'N/A'}</div>
+                        </div>
+                        <div>
+                            <div class="detail-label">Status:</div>
+                            <div class="detail-value">${pairedWith}</div>
+                        </div>
+                        <div>
+                            <div class="detail-label">Socket ID:</div>
+                            <div class="detail-value">${id}</div>
+                        </div>
+                        <div>
+                            <div class="detail-label">Pairing Code:</div>
+                            <div class="detail-value">${conn.pairingCode || 'None'}</div>
+                        </div>
+                    </div>
+                `;
+                
+                connectionsList.appendChild(connectionElement);
+            });
+        }
+        
+        // Update server stats
+        function updateStats(stats) {
+            if (stats.status) {
+                serverStatus.textContent = stats.status;
+                serverStatus.className = 'status-value';
+                serverStatus.classList.add(stats.status === 'online' ? 'connected' : 'disconnected');
+            }
+            
+            if (stats.uptime) {
+                serverStartTime = new Date(Date.now() - stats.uptime * 1000);
+                updateUptime();
+            }
+            
+            if (stats.connections !== undefined) {
+                connectionCount.textContent = stats.connections;
+            }
+            
+            if (stats.pairingCodes !== undefined) {
+                pairingCodeCount.textContent = stats.pairingCodes;
+            }
+            
+            if (stats.activeConnections) {
+                updateConnectionsList(stats.activeConnections);
+            }
+        }
+        
+        // Update uptime counter
+        function updateUptime() {
+            if (!serverStartTime) return;
+            
+            const now = new Date();
+            const uptime = Math.floor((now - serverStartTime) / 1000);
+            uptimeElement.textContent = formatTime(uptime);
+        }
+        
+        // Event Listeners
+        generatePairingCodeBtn.addEventListener('click', () => {
+            socket.send(JSON.stringify({
+                type: 'generate_pairing_code'
+            }));
+        });
+        
+        refreshStatsBtn.addEventListener('click', () => {
+            socket.send(JSON.stringify({
+                type: 'get_stats'
+            }));
+        });
+        
+        // WebSocket event handlers
+        socket.addEventListener('open', () => {
+            addLogEntry('Connected to WebSocket server', 'info');
+            serverStatus.textContent = 'Connected';
+            serverStatus.className = 'status-value connected';
+            
+            // Request initial stats
+            socket.send(JSON.stringify({
+                type: 'get_stats'
+            }));
+        });
+        
+        socket.addEventListener('message', (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                
+                switch (data.type) {
+                    case 'stats':
+                        updateStats(data);
+                        break;
+                        
+                    case 'pairing_code_generated':
+                        pairingCodeDisplay.textContent = data.code;
+                        pairingCodeContainer.style.display = 'block';
+                        addLogEntry(`Generated new pairing code: ${data.code}`, 'info');
+                        
+                        // Auto-hide after 10 minutes
+                        setTimeout(() => {
+                            if (pairingCodeDisplay.textContent === data.code) {
+                                pairingCodeContainer.style.display = 'none';
+                                addLogEntry(`Pairing code ${data.code} has expired`, 'warn');
+                            }
+                        }, 10 * 60 * 1000);
+                        break;
+                        
+                    case 'log':
+                        addLogEntry(data.message, data.level || 'info');
+                        break;
+                        
+                    case 'connection_update':
+                        updateStats({
+                            connections: data.connections,
+                            pairingCodes: data.pairingCodes,
+                            activeConnections: data.activeConnections
+                        });
+                        break;
+                        
+                    default:
+                        console.log('Unknown message type:', data.type);
+                }
+            } catch (error) {
+                console.error('Error processing message:', error);
+                addLogEntry(`Error: ${error.message}`, 'error');
+            }
+        });
+        
+        socket.addEventListener('close', () => {
+            addLogEntry('Disconnected from WebSocket server', 'error');
+            serverStatus.textContent = 'Disconnected';
+            serverStatus.className = 'status-value disconnected';
+            
+            // Try to reconnect after 5 seconds
+            setTimeout(() => {
+                window.location.reload();
+            }, 5000);
+        });
+        
+        socket.addEventListener('error', (error) => {
+            console.error('WebSocket error:', error);
+            addLogEntry(`WebSocket error: ${error.message}`, 'error');
+        });
+        
+        // Update uptime counter every second
+        setInterval(updateUptime, 1000);
+        
+        // Initial update
+        updateUptime();
+    </script>
+</body>
+</html>
